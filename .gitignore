@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+**/dist/
+**/build/
+**/coverage/
+
+# Runtime and cache
+storage/
+tmp/
+temp/
+*.log
+.cache/
+**/.cache/
+.turbo/
+.parcel-cache/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Tooling
+.idea/
+.vscode/
+*.tsbuildinfo
+
+# OS noise
+.DS_Store
+Thumbs.db

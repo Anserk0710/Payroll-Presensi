@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  PENDING_APPROVAL
+  APPROVED
+  INVITED
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+  REJECTED
+  ARCHIVED
+}
+
+enum ScopeType {
+  SELF
+  TEAM
+  DEPARTMENT
+  BRANCH
+  COMPANY
+}
+
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  employeeId String @unique
+  fullName String
+  passwordHash String
+  status UserStatus @default(DRAFT)
+  isEmailVerified Boolean @default(false)
+  lastLoginAt DateTime?
+  branchId String?
+  departmentId String?
+  teamId String?
+  positionId String?
+  policyGroupId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  position Position? @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  policyGroup PolicyGroup? @relation(fields: [policyGroupId], references: [id], onDelete: SetNull)
+
+  userRoles UserRole[]
+  refreshSessions RefreshSession[]
+  passwordResets PasswordResetToken[]
+  scopeAssignments UserScopeAssignment[]
+
+  @@index([branchId])
+  @@index([departmentId])
+  @@index([teamId])
+  @@index([policyGroupId])
+}
+
+model Role {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  description String?
+  isSystem Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userRoles UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+}
+
+model UserRole {
+  id String @id @default(cuid())
+  userId String
+  roleId String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id String @id @default(cuid())
+  roleId String
+  permissionId String
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model PolicyGroup {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  description String?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+}
+
+model Branch {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  departments Department[]
+  users User[]
+  scopes UserScopeAssignment[]
+}
+
+model Department {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  branchId String
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  teams Team[]
+  users User[]
+  scopes UserScopeAssignment[]
+
+  @@index([branchId])
+}
+
+model Team {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  departmentId String
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  users User[]
+  scopes UserScopeAssignment[]
+
+  @@index([departmentId])
+}
+
+model Position {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  level Int?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+}
+
+model UserScopeAssignment {
+  id String @id @default(cuid())
+  userId String
+  scopeType ScopeType
+  branchId String?
+  departmentId String?
+  teamId String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([scopeType])
+}
+
+model RefreshSession {
+  id String @id @default(cuid())
+  userId String
+  tokenHash String @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id String @id @default(cuid())
+  userId String
+  tokenHash String @unique
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
